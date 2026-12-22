@@ -11,7 +11,7 @@ import pandas as pd
 
 
 def _missing(*values) -> bool:
-    """True if any value is None or NaN (blank in the CSV). Use it in your functions."""
+    """True if any value is None or NaN (blank in the CSV)."""
     return any(v is None or (isinstance(v, float) and math.isnan(v)) for v in values)
 
 
@@ -59,7 +59,7 @@ def pe_ratio(market_cap, net_income):
 
 
 def add_ratios(df: pd.DataFrame) -> pd.DataFrame:
-    """Add one column per ratio to a single company's rows (oldest year first). Already written."""
+    """Add one column per ratio to a single company's rows (oldest year first)."""
     df = df.sort_values("end").reset_index(drop=True).copy()
     prev = df["revenue"].shift(1)
     df["growth"] = [revenue_growth(r, p) for r, p in zip(df["revenue"], prev)]
