@@ -7,13 +7,19 @@ from pathlib import Path
 
 from dashboard.charts import LABELS, plot_ratio_history
 from dashboard.data import company, load
+from dashboard.display import fmt
 from dashboard.ratios import add_ratios
+from dashboard.summary import summarize
 
 
 def main(ticker: str = "AAPL") -> None:
     df = add_ratios(company(load(), ticker))
-    print(f"\n{df['name'].iloc[0]} ({ticker})")
-    print(df[["fy", "growth", "margin", "roe", "current", "de", "pe"]].round(2).to_string(index=False))
+    print(f"\n{df['name'].iloc[0]} ({ticker})\n")
+    table = df[["fy"]].astype(int).copy()
+    for col in LABELS:
+        table[LABELS[col]] = [fmt(v, col) for v in df[col]]
+    print(table.to_string(index=False))
+    print("\n" + summarize(df))
 
     out = Path("output")
     out.mkdir(exist_ok=True)

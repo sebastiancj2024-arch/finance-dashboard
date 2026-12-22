@@ -3,20 +3,9 @@ import pandas as pd
 import streamlit as st
 
 from dashboard.data import company, load
+from dashboard.display import HELP, LABELS, PERCENT, fmt
 from dashboard.ratios import add_ratios
 from dashboard.summary import summarize
-
-LABELS = {"growth": "Revenue growth", "margin": "Profit margin", "roe": "Return on equity",
-          "current": "Current ratio", "de": "Debt-to-equity", "pe": "P/E ratio"}
-PERCENT = {"growth", "margin", "roe"}
-HELP = {
-    "growth": "Sales this year compared with last year.",
-    "margin": "Cents of profit kept from each dollar of sales.",
-    "roe": "Profit compared with the owners' money in the business.",
-    "current": "Assets that turn into cash within a year, divided by bills due within a year.",
-    "de": "Everything the company owes, divided by the owners' money.",
-    "pe": "Stock market value divided by yearly profit: the price of $1 of profit.",
-}
 
 st.set_page_config(page_title="Finance Dashboard", page_icon="📈", layout="wide")
 
@@ -25,12 +14,6 @@ st.set_page_config(page_title="Finance Dashboard", page_icon="📈", layout="wid
 def all_companies() -> dict[str, pd.DataFrame]:
     data = load()
     return {t: add_ratios(company(data, t)) for t in sorted(data["ticker"].unique())}
-
-
-def fmt(value, col):
-    if value is None or pd.isna(value):
-        return "n/a"
-    return f"{value:.0%}" if col in PERCENT else f"{value:.1f}" if col in ("current", "de") else f"{value:.0f}"
 
 
 def delta(df, col):
@@ -84,9 +67,16 @@ with tab_all:
     for t, df in companies.items():
         last = df.iloc[-1]
         rows.append({"Company": names[t], "Year": int(last["fy"]),
-                     **{LABELS[c]: fmt(last[c], c) for c in LABELS}, "_m": last["margin"]})
-    table = pd.DataFrame(rows).sort_values("_m", ascending=False).drop(columns="_m")
-    st.dataframe(table, hide_index=True, width="stretch")
+                     **{LABELS[c]: last[c] * (100 if c in PERCENT else 1) for c in LABELS}})
+    table = pd.DataFrame(rows).sort_values(LABELS["margin"], ascending=False)
+    config = {LABELS[c]: st.column_config.NumberColumn(LABELS[c], help=HELP[c],
+                                                       format="%.0f%%" if c in PERCENT else
+                                                       "%.1f" if c in ("current", "de") else "%.0f")
+              for c in LABELS}
+    config["Year"] = st.column_config.NumberColumn("Year", format="%d")
+    st.dataframe(table, hide_index=True, width="stretch", column_config=config)
+    st.caption("Click a column name to sort. Blank means the ratio doesn't make sense, "
+               "for example return on equity when equity is negative.")
 
 st.caption("Learning project, not investment advice. Data: SEC EDGAR annual filings; "
            "market values from stockanalysis.com. Code: github.com/sebastiancj2024-arch/finance-dashboard")
