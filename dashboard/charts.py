@@ -4,24 +4,20 @@ from __future__ import annotations
 import matplotlib
 
 matplotlib.use("Agg")  # draw to files, no window needed
-import matplotlib.pyplot as plt  # noqa: E402
-import pandas as pd  # noqa: E402
-from matplotlib.ticker import PercentFormatter  # noqa: E402
+import matplotlib.pyplot as plt
+import pandas as pd
+from matplotlib.ticker import PercentFormatter
 
-PERCENT = {"growth", "margin", "roe"}  # shown as %; the others are plain numbers
+from .display import LABELS, PERCENT
 
-LABELS = {"growth": "Revenue growth", "margin": "Profit margin", "roe": "Return on equity",
-          "current": "Current ratio", "de": "Debt-to-equity", "pe": "P/E ratio"}
+__all__ = ["LABELS", "PERCENT", "plot_compare", "plot_ratio_history"]
 
 
 def plot_ratio_history(df: pd.DataFrame, column: str):
     """Line chart of one ratio over the years for ONE company.
 
     df has columns ticker, fy and the ratio columns from ratios.add_ratios().
-    Return the matplotlib Figure. Requirements (the test checks them):
-      - one line, x = fiscal year (df["fy"]), y = df[column]
-      - title contains the ticker and the label from LABELS, e.g. "AAPL: Profit margin"
-      - x-axis label "Fiscal year"
+    Returns the matplotlib Figure, titled like "AAPL: Profit margin".
     """
     fig, ax = plt.subplots()
     ax.plot(df["fy"], df[column], marker="o")

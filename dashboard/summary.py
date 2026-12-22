@@ -30,8 +30,10 @@ def growth_sentence(name, growth, prev_growth=None):
         s = f"{_poss(name)} sales grew a steady {_pct(growth)} last year."
     elif growth >= 0.02:
         s = f"{_poss(name)} sales grew slowly last year, up {_pct(growth)}."
-    elif growth >= 0:
-        s = f"{_poss(name)} sales were nearly flat last year (up {_pct(growth)})."
+    elif growth > -0.02:
+        points = round(growth * 100)
+        change = f"up {points}%" if points > 0 else f"down {-points}%" if points < 0 else "about the same"
+        s = f"{_poss(name)} sales were nearly flat last year ({change})."
     else:
         s = f"{_poss(name)} sales fell {_pct(-growth)} last year."
     if not _missing(prev_growth) and growth >= 0 and prev_growth >= 0:
@@ -46,6 +48,8 @@ def margin_sentence(margin):
     if _missing(margin):
         return None
     cents = round(margin * 100)
+    if cents == 0:
+        return "It roughly broke even: almost no profit or loss on its sales."
     if margin < 0:
         return f"It lost money: about {-cents} cents for every dollar of sales."
     if margin >= 0.20:
@@ -80,11 +84,11 @@ def balance_sentence(current, de):
             parts.append(f"has fewer short-term assets than bills due this year (current ratio {current:.2f})")
     if not _missing(de):
         if de >= 3:
-            parts.append(f"relies heavily on borrowing (debt-to-equity {de:.1f})")
+            parts.append(f"owes a lot compared with the owners' money (debt-to-equity {de:.1f})")
         elif de >= 1:
-            parts.append(f"uses a moderate amount of borrowing (debt-to-equity {de:.1f})")
+            parts.append(f"owes a moderate amount compared with the owners' money (debt-to-equity {de:.1f})")
         else:
-            parts.append(f"borrows little (debt-to-equity {de:.1f})")
+            parts.append(f"owes little compared with the owners' money (debt-to-equity {de:.1f})")
     if not parts:
         return None
     return "The company " + " and ".join(parts) + "."

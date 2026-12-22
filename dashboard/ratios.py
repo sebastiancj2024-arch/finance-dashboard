@@ -58,14 +58,36 @@ def pe_ratio(market_cap, net_income):
     return market_cap / net_income
 
 
+def _column(df: pd.DataFrame, name: str) -> list:
+    return list(df[name]) if name in df else [None] * len(df)
+
+
+def _same_currency(reporting, market) -> bool:
+    """P/E needs market value and profit in the same currency. Canadian Pacific reports
+    profit in Canadian dollars but its market value is in US dollars, so its P/E is left blank
+    until currency conversion is added. Unknown currencies are assumed to match."""
+    if _missing(reporting, market) or not reporting or not market:
+        return True
+    return reporting == market
+
+
 def add_ratios(df: pd.DataFrame) -> pd.DataFrame:
-    """Add one column per ratio to a single company's rows (oldest year first)."""
+    """Add one column per ratio to a single company's rows (oldest year first).
+
+    Every ratio column is a float column; a ratio that doesn't make sense is NaN (blank).
+    """
     df = df.sort_values("end").reset_index(drop=True).copy()
     prev = df["revenue"].shift(1)
-    df["growth"] = [revenue_growth(r, p) for r, p in zip(df["revenue"], prev)]
-    df["margin"] = [profit_margin(n, r) for n, r in zip(df["net_income"], df["revenue"])]
-    df["roe"] = [return_on_equity(n, e) for n, e in zip(df["net_income"], df["equity"])]
-    df["current"] = [current_ratio(a, l) for a, l in zip(df["current_assets"], df["current_liabilities"])]
-    df["de"] = [debt_to_equity(l, e) for l, e in zip(df["total_liabilities"], df["equity"])]
-    df["pe"] = [pe_ratio(m, n) for m, n in zip(df["market_cap"], df["net_income"])]
+    columns = {
+        "growth": [revenue_growth(r, p) for r, p in zip(df["revenue"], prev)],
+        "margin": [profit_margin(n, r) for n, r in zip(df["net_income"], df["revenue"])],
+        "roe": [return_on_equity(n, e) for n, e in zip(df["net_income"], df["equity"])],
+        "current": [current_ratio(a, li) for a, li in zip(df["current_assets"], df["current_liabilities"])],
+        "de": [debt_to_equity(li, e) for li, e in zip(df["total_liabilities"], df["equity"])],
+        "pe": [pe_ratio(m, n) if _same_currency(c, mc) else None
+               for m, n, c, mc in zip(df["market_cap"], df["net_income"],
+                                      _column(df, "currency"), _column(df, "market_cap_currency"))],
+    }
+    for name, values in columns.items():
+        df[name] = pd.Series(values, index=df.index, dtype="float64")  # None becomes NaN
     return df

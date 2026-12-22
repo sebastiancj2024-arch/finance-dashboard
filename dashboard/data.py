@@ -7,8 +7,7 @@ Two sources:
 2. refresh_from_sec() - downloads fresh numbers from SEC EDGAR (free, official), including
                      debt, cash, receivables and interest income. Saves to data/companies.csv.
 
-You don't need to change this file to finish the project. Read it so you can explain
-where every number comes from.
+Every number in the project can be traced back to one of these two sources.
 """
 from __future__ import annotations
 
