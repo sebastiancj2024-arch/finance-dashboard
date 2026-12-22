@@ -82,7 +82,7 @@ with tab_all:
     shown = table.style.format(
         {LABELS[c]: "{:.0f}%" if c in PERCENT else "{:.1f}" if c in ("current", "de") else "{:.0f}"
          for c in LABELS}, na_rep="n/a")
-    config = {LABELS[c]: st.column_config.NumberColumn(LABELS[c], help=HELP[c]) for c in LABELS}
+    config = {LABELS[c]: st.column_config.Column(LABELS[c], help=HELP[c]) for c in LABELS}
     config["Year"] = st.column_config.TextColumn("Year")
     st.dataframe(shown, hide_index=True, width="stretch", column_config=config,
                  height=36 * (len(table) + 1) + 3)  # tall enough to show every company
