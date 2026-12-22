@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Finance Dashboard</title>
+<meta name="description" content="Check how healthy 19 US and Canadian companies are, using their official annual reports.">
+<link rel="canonical" href="https://sebastiancj2024-arch.github.io/finance-dashboard/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://sebastiancj2024-arch.github.io/finance-dashboard/">
+<meta property="og:title" content="Finance Dashboard by Sebastian Cabrera">
+<meta property="og:description" content="How healthy 19 US and Canadian companies are, and what their market values are counting on.">
+<meta property="og:image" content="https://sebastiancj2024-arch.github.io/finance-dashboard/preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='11.5' fill='none' stroke='%23248a3d' stroke-width='6' stroke-dasharray='11 3.45'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main" data-skip>Skip to content</a>
+<header class="bar">
+  <div class="wrap">
+    <a class="brand" href="#">Finance Dashboard</a>
+    <nav aria-label="Main" id="nav">
+      <a href="#" data-nav="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Companies</a>
+      <a href="#compare" data-nav="compare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20V9M12 20V4M17 20v-7"/></svg>Compare</a>
+      <a href="#valuation" data-nav="valuation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19c7 0 11-4 15-12M19 7h-5M19 7v5"/></svg>Valuation</a>
+      <a href="#ratios" data-nav="ratios"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.01"/></svg>Ratios</a>
+    </nav>
+  </div>
+</header>
+<main id="main" tabindex="-1"><div class="wrap"><p class="loading">Loading companies…</p></div></main>
+<footer>
+  <div class="wrap">
+    <p>Project by Sebastian Cabrera. For learning, not financial advice.</p>
+    <p>Company figures are from annual reports filed with the SEC. Market values are from stockanalysis.com. <span id="updated"></span></p>
+    <p><a href="#about">About, sources and legal</a> <a href="https://github.com/sebastiancj2024-arch/finance-dashboard">Code on GitHub</a></p>
+  </div>
+</footer>
+<dialog id="sheet" aria-labelledby="sheet-title"></dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>
