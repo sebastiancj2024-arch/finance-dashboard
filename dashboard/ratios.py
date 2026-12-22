@@ -58,21 +58,15 @@ def pe_ratio(market_cap, net_income):
     return market_cap / net_income
 
 
-def _column(df: pd.DataFrame, name: str) -> list:
-    return list(df[name]) if name in df else [None] * len(df)
-
-
-def _same_currency(reporting, market) -> bool:
-    """P/E needs market value and profit in the same currency. Canadian Pacific reports
-    profit in Canadian dollars but its market value is in US dollars, so its P/E is left blank
-    until currency conversion is added. Unknown currencies are assumed to match."""
-    if _missing(reporting, market) or not reporting or not market:
-        return True
-    return reporting == market
+def free_cash_flow(operating_cash_flow, capital_spending):
+    """Cash left after paying for buildings and equipment: operating_cash_flow - capital_spending."""
+    if _missing(operating_cash_flow, capital_spending):
+        return None
+    return operating_cash_flow - capital_spending
 
 
 def add_ratios(df: pd.DataFrame) -> pd.DataFrame:
-    """Add one column per ratio to a single company's rows (oldest year first).
+    """Add one column per ratio, and free cash flow, to a single company's rows (oldest year first).
 
     Every ratio column is a float column; a ratio that doesn't make sense is NaN (blank).
     """
@@ -84,9 +78,9 @@ def add_ratios(df: pd.DataFrame) -> pd.DataFrame:
         "roe": [return_on_equity(n, e) for n, e in zip(df["net_income"], df["equity"])],
         "current": [current_ratio(a, li) for a, li in zip(df["current_assets"], df["current_liabilities"])],
         "de": [debt_to_equity(li, e) for li, e in zip(df["total_liabilities"], df["equity"])],
-        "pe": [pe_ratio(m, n) if _same_currency(c, mc) else None
-               for m, n, c, mc in zip(df["market_cap"], df["net_income"],
-                                      _column(df, "currency"), _column(df, "market_cap_currency"))],
+        # Market values are in US dollars, so convert them to the currency the company reports in.
+        "pe": [pe_ratio(m * rate, n) for m, rate, n in zip(df["market_cap"], df["usd_rate"], df["net_income"])],
+        "free_cash": [free_cash_flow(o, c) for o, c in zip(df["operating_cash_flow"], df["capital_spending"])],
     }
     for name, values in columns.items():
         df[name] = pd.Series(values, index=df.index, dtype="float64")  # None becomes NaN
