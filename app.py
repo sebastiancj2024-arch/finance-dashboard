@@ -86,7 +86,7 @@ with tab_all:
     config["Year"] = st.column_config.TextColumn("Year")
     st.dataframe(shown, hide_index=True, width="stretch", column_config=config,
                  height=36 * (len(table) + 1) + 3)  # tall enough to show every company
-    st.caption("Click a column name to sort. n/a means the ratio doesn't make sense, "
+    st.caption("Click a column name to sort. A grey \"None\" means the ratio doesn't make sense, "
                "for example return on equity when equity is negative.")
 
 st.caption("Learning project, not investment advice. Data: SEC EDGAR annual filings; "
