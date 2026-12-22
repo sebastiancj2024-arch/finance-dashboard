@@ -4,6 +4,8 @@
 
 Python tool that rates 19 US and Canadian companies on six financial ratios, using numbers from their official yearly reports to the SEC. It has a web page version (Streamlit) and writes a plain-English summary of each company. Rebuild of my [Stock Ratio Analyzer](https://sebastian-stock-analyzer.netlify.app).
 
+**Live web page:** [sebastian-finance-dashboard.streamlit.app](https://sebastian-finance-dashboard.streamlit.app)
+
 ![Profit margin: Apple, Microsoft, Alphabet](docs/big_tech_margin.png)
 
 ## Results (latest fiscal year, sorted by profit margin)
