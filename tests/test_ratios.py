@@ -46,10 +46,25 @@ def test_pe_ratio():
 
 
 def test_real_company_apple_fy2025():
-    """Checks your functions against Apple's real fiscal 2025 numbers (SEC filing)."""
+    """Checks the ratios against Apple's real fiscal 2025 numbers (SEC filing)."""
     aapl = r.add_ratios(company(load_sample(), "AAPL"))
     fy25 = aapl[aapl["fy"] == 2025].iloc[0]
     assert fy25["margin"] == pytest.approx(fy25["net_income"] / fy25["revenue"])
     assert 0.20 < fy25["margin"] < 0.30
     assert fy25["current"] < 1.5
     assert math.isnan(aapl["growth"].iloc[0]) or aapl["growth"].iloc[0] is None  # no year before the first
+
+
+def test_ratio_columns_are_numbers():
+    """Missing ratios are NaN in a float column, so tables and charts can sort and round them."""
+    mcd = r.add_ratios(company(load_sample(), "MCD"))
+    for col in ("growth", "margin", "roe", "current", "de", "pe"):
+        assert mcd[col].dtype == "float64", col
+    assert mcd["roe"].isna().all()  # McDonald's equity is negative every year
+
+
+def test_no_pe_when_currencies_differ():
+    """Canadian Pacific's profit is in CAD and its market value in USD: dividing them would be wrong."""
+    cp = r.add_ratios(company(load_sample(), "CP"))
+    assert cp["pe"].isna().all()
+    assert cp["margin"].notna().all()  # ratios inside one currency still work

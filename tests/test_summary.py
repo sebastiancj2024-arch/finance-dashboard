@@ -1,6 +1,4 @@
 """Tests for dashboard/summary.py."""
-import pandas as pd
-
 from dashboard import summary as s
 from dashboard.data import company, load_sample
 from dashboard.ratios import add_ratios
@@ -42,3 +40,18 @@ def test_every_company_gets_a_summary():
 def test_nvidia_summary_mentions_growth_and_margin():
     text = s.summarize(add_ratios(company(load_sample(), "NVDA")))
     assert "65%" in text and "56 cents" in text
+
+
+def test_flat_growth_never_says_fell_zero():
+    text = s.growth_sentence("Nike", -0.002)
+    assert "nearly flat" in text and "fell" not in text
+
+
+def test_break_even():
+    assert "broke even" in s.margin_sentence(-0.001)
+
+
+def test_debt_words():
+    assert "owes a lot" in s.balance_sentence(None, 5.6)
+    assert "owes little" in s.balance_sentence(None, 0.3)
+    assert s.balance_sentence(None, None) is None

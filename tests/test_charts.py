@@ -13,3 +13,14 @@ def test_plot_ratio_history():
     assert list(ax.lines[0].get_ydata()) == [0.25, 0.24, 0.26]
     assert "AAPL" in ax.get_title() and "Profit margin" in ax.get_title()
     assert ax.get_xlabel() == "Fiscal year"
+
+
+def test_plot_compare_draws_one_line_per_company():
+    from dashboard.charts import plot_compare
+
+    a = pd.DataFrame({"fy": [2024, 2025], "margin": [0.2, 0.3]})
+    b = pd.DataFrame({"fy": [2024, 2025], "margin": [0.1, 0.05]})
+    ax = plot_compare({"AAA": a, "BBB": b}, "margin").axes[0]
+    assert len(ax.lines) == 2
+    assert [t.get_text() for t in ax.get_legend().get_texts()] == ["AAA", "BBB"]
+    assert ax.get_title() == "Profit margin: AAA vs BBB"
