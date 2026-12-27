@@ -2,12 +2,14 @@
 
 The ratios, ratings and sentences on the site are worked out here in Python and saved in
 site/data.json. The page itself only works out the valuation, because the reader can change it.
+The grocery project comes from its Excel workbook and is saved in site/grocers.json.
 """
 import json
 from pathlib import Path
 
 import pandas as pd
 
+from dashboard import grocers
 from dashboard.data import company, last_updated, load
 from dashboard.display import HELP, LABELS, calculations, fmt
 from dashboard.peers import peer_tickers, typical_peer
@@ -25,6 +27,7 @@ from dashboard.ratios import add_ratios
 from dashboard.summary import summarize
 
 OUTPUT = Path(__file__).parent / "site" / "data.json"
+GROCERS = OUTPUT.with_name("grocers.json")
 YEARS = 5  # the oldest saved year is only used to work out growth
 FIGURES = {"revenue": "revenue", "profit": "net_income", "eps": "eps", "operatingCash": "operating_cash_flow",
            "capitalSpending": "capital_spending", "freeCash": "free_cash", "assets": "total_assets",
@@ -78,3 +81,8 @@ def site_data() -> dict:
 if __name__ == "__main__":
     OUTPUT.write_text(json.dumps(site_data(), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"Saved {OUTPUT}")
+    typed_in = grocers.load()
+    if typed_in:
+        project = grocers.site_project(typed_in)
+        GROCERS.write_text(json.dumps(project, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        print(f"Saved {GROCERS} ({'finished' if project['done'] else 'draft'})")

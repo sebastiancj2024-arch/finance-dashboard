@@ -20,6 +20,7 @@ jobs:
       - run: pip install -r requirements.txt ruff
       - run: ruff check .
       - run: python -m pytest -q
+      - run: python build_site.py
       - if: github.event_name == 'push'
         uses: actions/upload-pages-artifact@v5
         with:

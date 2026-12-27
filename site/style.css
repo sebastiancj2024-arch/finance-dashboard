@@ -238,6 +238,21 @@ section.block.prose > h2 + p { margin-bottom: 0 }
 .about section { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 8px 40px; padding-block: 28px; border-top: 1px solid var(--line) }
 .about section:first-child { border: 0; padding-top: 0 } .about section:last-child { padding-bottom: 0 } .about h2 { font-size: 1.25rem; line-height: 1.3 }
 
+/* Grocers */
+nav a[hidden] { display: none }
+.note { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 28px clamp(28px, 5vw, 64px); align-items: start }
+.note h2, .answer h2 { margin-bottom: 14px } .note .keys { margin: 6px 0 18px }
+.wrote { max-width: 40em } .wrote + .wrote { margin-top: 12px }
+#g-answer ~ .wrote { font-size: clamp(1.1875rem, 1.05rem + .6vw, 1.4375rem); line-height: 1.45; max-width: 34em }
+.grocers li { display: grid; grid-template-columns: 5em minmax(0, 1fr); gap: 16px; align-items: center; padding-block: 12px; border-top: 1px solid var(--line) }
+.grocers div { display: grid; grid-template-columns: minmax(0, 1fr) 3.4em; gap: 6px 12px; align-items: center; font-size: .9375rem } .grocers b { text-align: right; font-weight: 600 }
+.track { position: relative; height: 14px } .track i { position: absolute; inset-block: 0; border-radius: 4px }
+.draft { margin-bottom: 16px; box-shadow: inset 0 0 0 2px var(--okay) } .draft h3 { margin-top: 18px } .draft ul { list-style: disc; padding-left: 1.2em; margin-top: 6px }
+.three th .small { display: block; font-weight: 400 }
+.sources { display: grid; gap: 16px } .sources .panel { margin: 0 } .sources caption { text-align: left; font-weight: 700; font-size: 1.25rem; margin-bottom: 8px }
+.feature { display: flex; justify-content: space-between; align-items: center; gap: 20px; color: var(--ink); text-decoration: none; margin: -40px 0 clamp(40px, 6vw, 64px); padding-block: 22px }
+.feature b { display: block; font-size: 1.25rem; letter-spacing: -.02em } .feature .go { flex: none; width: 10px; height: 16px; fill: none; stroke: var(--sub); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+
 /* The figures */
 .figures td, .figures th { padding: 12px 0 12px 12px; font-size: .9375rem } .figures th[scope=row] { padding-left: 0; color: var(--ink) }
 .figures thead th { text-align: right } .figures .on { font-weight: 700; color: var(--ink) }
@@ -295,9 +310,10 @@ footer a, .prose a { text-underline-offset: 2px } footer a + a { margin-left: 18
   .side figure { width: 100%; max-width: 120px }
   .side .pick { width: 100% }
   .pairs button { grid-template-columns: minmax(0, 1fr); gap: 8px }
+  .note { grid-template-columns: minmax(0, 1fr) } nav a { padding-inline: 6px }
   .gap:not(.teaser .gap) { grid-template-columns: minmax(0, 1fr) 3em; gap: 0 12px; padding-block: 6px } .gaps .gap .line { grid-column: 1 / -1; grid-row: 2; height: 26px; margin-inline: 8px } .gaps .axis .line { grid-row: 1 }
   .runway > div > span { height: 140px } .runway > div { font-size: .75rem; letter-spacing: -.02em }
-  .figures td, .figures th { font-size: .8125rem; padding-left: 4px; line-height: 1.3; letter-spacing: -.01em } .figures { table-layout: fixed } .figures td:first-child, .figures th[scope=row] { width: 27% }
+  .figures td, .figures th { font-size: .8125rem; padding-left: 4px; line-height: 1.3; letter-spacing: -.01em } .figures { table-layout: fixed } .figures td:first-child, .figures th[scope=row] { width: 27% } .three td:first-child, .three th[scope=row] { width: 46% }
   .panel:has(.figures) { padding-inline: 14px }
   .about section { grid-template-columns: minmax(0, 1fr); padding-block: 22px } .keys.long { flex-direction: column; gap: 4px }
   .acts, .seg { width: 100% } .seg button { flex: 1; padding: 0 6px }

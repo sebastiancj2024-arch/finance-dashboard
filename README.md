@@ -14,6 +14,7 @@ A web app that shows how healthy 19 US and Canadian companies are, and what thei
 - **Compare:** two companies side by side, with five years of any ratio.
 - **Valuation:** how fast each company's cash would have to grow to be worth its market value. You can change the assumptions.
 - **Ratios:** what each ratio means, and where every company stands on it.
+- **Grocers:** a comparison of Loblaw, Metro and Empire. It joins the menu when its workbook is finished.
 
 It works on a phone, with a keyboard and in dark mode. A link can open one screen directly, for example `#shop` or `#compare-aapl-msft`.
 
@@ -38,6 +39,13 @@ The company figures were compared with the SEC's database on December 22, 2026. 
 
 A result shows n/a when the math doesn't make sense. McDonald's has negative equity, so it has no return on equity.
 
+## The grocery project
+Loblaw, Metro and Empire don't file with the SEC, so their figures are typed into an Excel workbook with the page number of each one. The conclusion is written in the same workbook. `build_site.py` reads it, works out growth, margins and P/E, and builds the Grocers page.
+
+To publish it, upload the workbook to the `data` folder. Its name has to start with `Grocery-company-comparison`. If there is more than one, the fullest is used.
+
+The page is a draft until all 58 figures, 18 page numbers and 5 written answers are in, and nothing looks like a typing mistake. Until then the menu doesn't link to it, but `#grocers` opens it and shows what's left.
+
 ## How the code is organized
 | File | What it does |
 |:--|:--|
@@ -45,10 +53,11 @@ A result shows n/a when the math doesn't make sense. McDonald's has negative equ
 | `dashboard/data.py` | Loads the numbers and downloads new ones from the SEC |
 | `dashboard/ratios.py` | Calculates the ratios and free cash flow |
 | `dashboard/rating.py` | Turns ratios into ratings and a score |
+| `dashboard/grocers.py` | Reads the grocery workbook, works out the results and catches likely typos |
 | `dashboard/peers.py` | Finds the typical company in a sector |
 | `dashboard/summary.py` | Picks the two sentences about each year, using simple rules |
 | `dashboard/display.py` | Names, number formats and calculations |
-| `build_site.py` | Saves everything the page needs in `site/data.json` |
+| `build_site.py` | Saves everything the page needs in `site/data.json` and `site/grocers.json` |
 | `site/valuation.js` | The valuation model |
 | `site/app.js` | The screens, in plain JavaScript with no framework |
 | `tests/` | Checks the math, the data and the valuation. They run on GitHub after every change, and the live site only updates if they pass |
@@ -56,7 +65,7 @@ A result shows n/a when the math doesn't make sense. McDonald's has negative equ
 ## Run it
 ```bash
 pip install -r requirements.txt
-python build_site.py                        # saves site/data.json
+python build_site.py                        # saves the data for the page
 python -m http.server --directory site      # then open http://localhost:8000
 python -m pytest                            # runs the tests
 ```
