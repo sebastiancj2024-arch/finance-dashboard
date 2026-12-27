@@ -1,7 +1,7 @@
 /* The screens of the web app. Figures, ratios and sentences come from data.json, saved by build_site.py.
    Only the valuation is worked out here (valuation.js), because the reader can change its assumptions.
    The part of the address after # says which screen to show: (nothing) = companies, #aapl = one company,
-   #compare-aapl-msft = compare, #valuation, #ratios and #about. */
+   #compare-aapl-msft = compare, #valuation, #ratios, #grocers and #about. */
 import { growthNeeded, schedule, YEARS } from "./valuation.js";
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -10,6 +10,7 @@ const main = $("#main .wrap");
 const esc = text => String(text).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
 let data, companies, ratios, scored;
+let grocers = null;                      // the grocery project, from grocers.json
 let yearIndex = 4;                       // which of the five years is showing, 4 = latest
 let last = "AAPL";                       // the last company opened, highlighted on the Ratios screen
 let listState = { sector: "", sort: "score", saved: false };
@@ -35,7 +36,7 @@ function money(value, currency = "USD") {
   return sign + (size >= 1e12 ? (size / 1e12).toFixed(2) + "T" : (size / 1e9).toFixed(1) + "B");
 }
 const percent = value => `${Math.round(value * 100)}%`.replace("-0%", "0%").replace("-", "−");
-const symbol = c => c.currency === "CAD" ? "C$" : "$";
+const owner = name => name.endsWith("'s") ? name : name + (name.endsWith("s") ? "'" : "'s");  // Apple's, McDonald's, Waste Connections'
 const day = iso => new Date(iso + "T12:00:00").toLocaleDateString("en-CA", { year: "numeric", month: "long", day: "numeric" });
 const tag = ratio => `<span class="tag ${ratio.rating == null ? "" : "r" + ratio.rating}">${esc(ratio.word)}</span>`;
 const priceTag = ratio => `<span class="tag">${esc(ratio.word)}</span>`;  // P/E describes the price, so it is not good or bad
@@ -82,10 +83,11 @@ function home() {
   </div>
   <section class="panel teaser" aria-labelledby="teaser">
     <div><h2 id="teaser">What is each price counting on?</h2>
-      <p class="sub">${gapFinding(all)}. ${esc(all[0].c.name)}'s price needs the most: ${percent(all[0].need)} a year for ten years.</p>
+      <p class="sub">${gapFinding(all)}. ${esc(owner(all[0].c.name))} price needs the most: ${percent(all[0].need)} a year for ten years.</p>
       <a class="link" href="#valuation">See the valuation</a></div>
     <div>${gapChart(all.filter(r => ["AMZN", "WMT", "NVDA", "AAPL"].includes(r.c.ticker)))}${gapKeys}</div>
   </section>
+  ${grocers?.done ? `<a class="panel feature" href="#grocers"><span><b>Which Canadian grocer looks strongest?</b><span class="sub">My comparison of Loblaw, Metro and Empire</span></span>${chevron}</a>` : ""}
   <section aria-label="All companies">
     <div class="tools">
       <h2>All companies</h2>
@@ -213,6 +215,7 @@ function drawYear(c) {
   ${figures(c)}`;
   $$("[data-year]").forEach(b => { b.onclick = () => { yearIndex = +b.dataset.year; const at = scrollY; drawYear(c); scrollTo(0, at); $(`[data-year="${yearIndex}"]`).focus({ preventScroll: true }); }; });
   $$("[data-math]").forEach(b => { b.onclick = () => sheet(c, y, ratios.find(r => r.key === b.dataset.math)); });
+  $("#csv").onclick = () => downloadFigures(c);
   const priceMath = $("#price-math"); if (priceMath) priceMath.onclick = () => priceSheet(c, yearIndex);
 }
 
@@ -258,8 +261,19 @@ function figures(c) {
       <thead><tr><td></td>${c.years.map((y, i) => `<th scope="col"${i === yearIndex ? ' class="on"' : ""}>${y.year}</th>`).join("")}</tr></thead>
       <tbody>${rows.map(([name, key]) => `<tr><th scope="row">${name}</th>${c.years.map((y, i) => cell(billions(y[key]), i)).join("")}</tr>`).join("")}
       <tr><th scope="row">Profit per share</th>${c.years.map((y, i) => cell(y.eps.toFixed(2).replace("-", "−"), i)).join("")}</tr>
-      <tr><th scope="row">Annual report</th>${c.years.map((y, i) => cell(`<a href="${esc(y.report)}" aria-label="${y.year} annual report on SEC.gov">SEC</a>`, i)).join("")}</tr></tbody></table></div>
+      <tr><th scope="row">Annual report</th>${c.years.map((y, i) => cell(`<a href="${esc(y.report)}" aria-label="${y.year} annual report on SEC.gov">SEC</a>`, i)).join("")}</tr></tbody></table>
+    <div class="foot"><span class="small sub">For Excel or Google Sheets</span><button class="link" id="csv">Download these figures</button></div></div>
   </section>`;
+}
+
+/* The five years as a CSV file, in full dollars instead of billions. */
+function downloadFigures(c) {
+  const columns = [["Fiscal year", "year"], ["Year ended", "end"], ["Revenue", "revenue"], ["Net profit", "profit"], ["Cash from operations", "operatingCash"], ["Capital spending", "capitalSpending"],
+    ["Free cash flow", "freeCash"], ["Total assets", "assets"], ["Total liabilities", "liabilities"], ["Shareholders' equity", "equity"], ["Market value (US$)", "marketValue"], ["Profit per share", "eps"], ["Annual report", "report"]];
+  const lines = [[...columns.map(([name]) => name), "Currency"], ...c.years.map(y => [...columns.map(([, key]) => y[key] ?? ""), c.currency])];
+  const file = URL.createObjectURL(new Blob([lines.map(line => line.join(",")).join("\r\n") + "\r\n"], { type: "text/csv" }));
+  Object.assign(document.createElement("a"), { href: file, download: `${c.ticker.toLowerCase()}-figures.csv` }).click();
+  setTimeout(() => URL.revokeObjectURL(file), 1000);
 }
 
 function openSheet(title, body) {
@@ -285,7 +299,7 @@ function sheet(c, y, r) {
     ${r.key === "roe" && now.value != null ? drivers(y) : ""}
     <table><caption class="vh">${esc(c.name)}, last five years</caption>${c.years.slice().reverse().map(v => `<tr><th scope="row">${v.year}</th><td>${v.ratios[r.key].text}</td></tr>`).join("")}</table>
     <p class="small sub" style="margin-top:16px">${rule(r)} The typical peer is ${c.typical[r.key]}, the middle value of ${c.peers.length ? `the other ${esc(c.sector.toLowerCase())} companies here (${c.peers.join(", ")})` : "the other companies here"}.</p>
-    <a class="link" href="${esc(y.report)}">${esc(c.name)}'s ${y.year} annual report on SEC.gov</a>`);
+    <a class="link" href="${esc(y.report)}">${esc(owner(c.name))} ${y.year} annual report on SEC.gov</a>`);
 }
 
 /* ---------- Valuation ---------- */
@@ -298,6 +312,7 @@ function startingCash(c, i) {
 const needed = (c, i = 4) => growthNeeded(startingCash(c, i), c.years[i].marketValue, assume);
 const yearly = (from, to, years) => from > 0 && to > 0 ? (to / from) ** (1 / years) - 1 : null;
 const salesGrowth = c => yearly(c.years[0].revenue, c.years[4].revenue, 4);
+const salesWords = v => percent(v) === "0%" ? "Its sales were about flat over the last four years." : `Its sales ${v < 0 ? "fell" : "grew"} ${percent(Math.abs(v))} a year over the last four years.`;
 const assumed = () => `${+(assume.required * 100).toFixed(1)}% a year`;
 
 /** What makes this company's figure look higher or lower than it should. */
@@ -315,13 +330,13 @@ function pricePanel(c, i) {
   const y = c.years[i], growth = needed(c, i), cash = startingCash(c, i), now = percent(growth || 0);
   if (growth == null) return `<section class="panel stack"><h2>${priceTitle(null)}</h2><p class="said">${esc(c.name)} spent more cash than it brought in${assume.start === "average" ? " over these years" : " that year"}, so this test doesn't work. Try another year.</p></section>`;
   const since = i < 4 ? yearly(y.freeCash, c.years[4].freeCash, 4 - i) : null;
-  const check = i === 4 ? `Its sales grew ${percent(salesGrowth(c))} a year over the last four years.` : since == null ? "" : `Since then, it has actually ${since < 0 ? "fallen" : "grown"} ${percent(Math.abs(since))} a year.`;
+  const check = i === 4 ? salesWords(salesGrowth(c)) : since == null ? "" : `Since then, it has actually ${since < 0 ? "fallen" : "grown"} ${percent(Math.abs(since))} a year.`;
   const path = growth < -.005 ? `could shrink about ${percent(-growth)} a year` : now === "0%" ? "could stay flat" : `would have to grow about ${now} a year`;
   const past = c.years.slice(0, i + 1).map(v => ({ year: v.year, cash: v.freeCash / v.usdRate })), future = schedule(cash, growth, assume).years.map(v => ({ year: y.year + v.n, cash: v.cash, next: true }));
   const bars = [...past, ...future], here = past.length - 1, top = Math.max(...bars.map(b => b.cash)), low = Math.min(...bars.map(b => b.cash), 0), all = top - low;
   return `<section class="panel stack" aria-labelledby="price-title">
     <div class="title"><h2 id="price-title">${priceTitle(growth)}</h2><p class="keys"><span><i class="c2"></i>Reported</span><span><i class="c3"></i>Needed</span></p></div>
-    <p class="said">To be worth its market value of ${money(y.marketValue)} and earn investors ${assumed()}, ${esc(c.name)}'s free cash flow of ${money(cash)}${c.currency === "CAD" ? " in US dollars" : ""} ${path} for ten years. ${check}</p>
+    <p class="said">To be worth its market value of ${money(y.marketValue)} and earn investors ${assumed()}, ${esc(owner(c.name))} free cash flow of ${money(cash)}${c.currency === "CAD" ? " in US dollars" : ""} ${path} for ten years. ${check}</p>
     <div class="runway" role="img" aria-label="Free cash flow: ${money(cash)} in ${y.year}, ${money(bars.at(-1).cash)} needed by ${bars.at(-1).year}">
       ${bars.map((b, n) => { const mark = n === here || n === bars.length - 1, clear = Math.max(0, ...bars.slice(n - 1, n + 2).map(o => o.cash)); return `<div${mark ? ' class="mark"' : ""}><span><i class="${b.next ? "c3" : "c2"}${b.cash < 0 ? " neg" : ""}" style="height:${Math.max(Math.abs(b.cash) / all * 100, 1)}%;${b.cash < 0 ? `top:${top / all * 100}%` : `bottom:${-low / all * 100}%`}"></i>${mark ? `<em style="bottom:calc(${(clear - low) / all * 100}% + 6px)">${money(b.cash)}</em>` : ""}</span>${String(b.year).slice(2)}</div>`; }).join("")}</div>
     ${caveat(c, y) ? `<p class="small sub" style="margin-top:16px">${esc(caveat(c, y))}</p>` : ""}
@@ -396,6 +411,7 @@ function aboutScreen() {
     <p>This site is for learning. It isn't financial, investment, tax or legal advice, and nothing on it is a recommendation to buy or sell anything. The scores and growth figures come from simple rules and assumptions. A figure can be wrong or out of date, so check the company's own report before relying on it.</p></div></section>
     <section><h2>Where the numbers come from</h2><div>
     <p><b>Company figures</b> are from annual reports filed with the <a href="https://www.sec.gov/search-filings">US Securities and Exchange Commission</a>, which are public. Every year in a company's table links to its report. Six companies don't report total liabilities, so for them it is total assets minus equity.</p>
+    ${grocers?.done ? `<p><b>The three grocers</b> don't file with the SEC. Their figures were typed in by hand from the annual reports on their own sites, with the page number beside each one. Their share prices are closing prices from <a href="https://finance.yahoo.com">Yahoo Finance</a>.</p>` : ""}
     <p><b>Market values</b> are from <a href="https://stockanalysis.com">stockanalysis.com</a>, at each company's fiscal year-end.</p>
     <p><b>Exchange rates</b> are from the <a href="https://www.bankofcanada.ca/rates/exchange/">Bank of Canada</a>, at year-end. They're only used for Canadian Pacific Kansas City, which reports in Canadian dollars.</p>
     <p>The figures were last updated on ${esc(data.updated)}, and compared with the SEC's own database on that date. Market values have only one source.</p></div></section>
@@ -519,6 +535,55 @@ function drawSwarms() {
   });
 }
 
+/* ---------- Screen: Grocers, the comparison of three Canadian grocery companies ---------- */
+const onePlace = value => value == null ? "–" : `${(value * 100).toFixed(1)}%`.replace("-0.0%", "0.0%").replace("-", "−");
+const times = value => value == null ? "–" : value.toFixed(1);
+const typed = (value, digits = 0) => value == null ? "–" : value.toLocaleString("en-CA", { minimumFractionDigits: digits, maximumFractionDigits: digits }).replace("-", "−");
+const written = (key, question) => grocers.answers[key] ? grocers.answers[key].split(/\n+/).map(p => `<p class="wrote">${esc(p)}</p>`).join("") : `<p class="sub">Not written yet. ${question}</p>`;
+
+/* Two bars for each company on one shared scale. A negative value goes left of the zero line. */
+function pairBars(first, second, show) {
+  const values = grocers.companies.flatMap(c => [first(c), second(c)]).map(v => v ?? 0), top = Math.max(...values, 0), low = Math.min(...values, 0), all = top - low || 1;
+  const bar = (v, color) => `<span class="track"><i class="${color}" style="left:${(Math.min(v ?? 0, 0) - low) / all * 100}%;width:${v == null ? 0 : Math.max(Math.abs(v) / all * 100, .6)}%"></i></span><b>${show(v)}</b>`;
+  return `<ul class="grocers num">${grocers.companies.map(c => `<li><h3>${esc(c.name)}</h3><div>${bar(first(c), "c2")}${bar(second(c), "c1")}</div></li>`).join("")}</ul>`;
+}
+
+function grocersScreen() {
+  const { companies: shops, progress: p, checks, done, priceDate } = grocers;
+  const result = (name, how, get, show) => `<tr><th scope="row">${name}<span class="small sub">${how}</span></th>${shops.map(c => `<td>${show(get(c.results))}</td>`).join("")}</tr>`;
+  const year = (i, key, name, how) => result(name, how, r => r[key][i], onePlace);
+  const part = (key, title, question, finding, names, chart) => `<section class="panel note" aria-labelledby="g-${key}"><div><h2 id="g-${key}">${title}</h2>${written(key, question)}</div>
+    <div><h3>${finding}</h3><p class="keys"><span><i class="c2"></i>${names[0]}</span><span><i class="c1"></i>${names[1]}</span></p>${chart}</div></section>`;
+  const rows = [["Weeks in the year", "weeks", 0], ["Sales", "sales", 0], ["Net earnings", "profit", 1], ["Adjusted net earnings", "adjusted_profit", 1], ["Diluted EPS ($)", "eps", 2], ["Adjusted diluted EPS ($)", "adjusted_eps", 2]];
+  main.innerHTML = `
+  <div class="head"><div><h1 tabindex="-1">Which Canadian grocer looks strongest?</h1>
+    <p class="lede">Loblaw, Metro and Empire, which owns Sobeys, compared on growth, profit and share price.</p></div></div>
+  ${done ? "" : `<section class="panel draft" aria-labelledby="draft"><h2 id="draft">This is a draft</h2>
+    <p class="said">${p.figures} of ${p.allFigures} figures, ${p.pages} of ${p.allPages} page numbers and ${p.answers} of ${p.allAnswers} written answers are in. The menu links to this page once everything is filled in and nothing below needs checking.</p>
+    ${checks.length ? `<h3>Check these</h3><ul>${checks.map(c => `<li>${esc(c)}</li>`).join("")}</ul>` : ""}</section>`}
+  <section class="panel answer" aria-labelledby="g-answer"><h2 id="g-answer">My answer</h2>${written("answer", "Which company looks strongest, and does its share price seem reasonable?")}</section>
+  ${part("growth", "Growth", "Who grew fastest, and does the answer change when you compare sales per week?", "Sales growth in the latest year", ["Whole year", "Per week"], pairBars(c => c.results.growth, c => c.results.growth_per_week, onePlace))}
+  ${part("profit", "Profit", "Who keeps the most from each dollar of sales?", "Net margin in the latest year", ["Reported", "Adjusted"], pairBars(c => c.results.margins[0], c => c.results.adjusted_margins[0], onePlace))}
+  ${part("price", "Share price", "Which shares cost the most for each dollar of profit?", `Price-to-earnings (P/E)${priceDate ? `, ${day(priceDate)}` : ""}`, ["Reported", "Adjusted"], pairBars(c => c.results.pe, c => c.results.adjusted_pe, times))}
+  <section class="panel answer" aria-labelledby="g-risk"><h2 id="g-risk">What could prove me wrong</h2>${written("risk", "Name one risk, and one thing these numbers can't tell you.")}</section>
+  <section class="block"><h2>All the results</h2><p class="sub">"Adjusted" figures are the company's own version of profit, without items it considers unusual.</p>
+    <div class="panel"><table class="figures three"><caption class="vh">Results for the three companies</caption><thead><tr><td></td>${shops.map(c => `<th scope="col">${esc(c.name)}</th>`).join("")}</tr></thead><tbody>
+      ${result("Sales growth, latest year", "Sales ÷ year before − 1", r => r.growth, onePlace)}
+      ${result("Sales growth per week", "Average weekly sales ÷ year before − 1", r => r.growth_per_week, onePlace)}
+      ${result("Sales growth, year before", "The same, one year earlier", r => r.growth_before, onePlace)}
+      ${result("Average growth, two years", "The steady yearly rate", r => r.growth_average, onePlace)}
+      ${year(0, "margins", "Net margin, latest year", "Net earnings ÷ sales")}${year(1, "margins", "Net margin, year before", "")}${year(2, "margins", "Net margin, two years before", "")}
+      ${year(0, "adjusted_margins", "Adjusted margin, latest year", "Adjusted net earnings ÷ sales")}${year(1, "adjusted_margins", "Adjusted margin, year before", "")}${year(2, "adjusted_margins", "Adjusted margin, two years before", "")}
+      ${result("P/E", "Share price ÷ diluted EPS", r => r.pe, times)}
+      ${result("Adjusted P/E", "Share price ÷ adjusted diluted EPS", r => r.adjusted_pe, times)}</tbody></table></div></section>
+  <section class="block"><h2>The figures</h2><p class="sub">Millions of Canadian dollars, except per share. The last column is the page of the annual report.</p>
+    <div class="sources">${shops.map(c => `<div class="panel"><table class="figures"><caption>${esc(c.name)}</caption><thead><tr><td></td>${c.years.map(y => `<th scope="col">${esc(y.year.replace("Fiscal ", ""))}</th>`).join("")}<th scope="col">Page</th></tr></thead><tbody>
+      ${rows.map(([name, key, digits]) => `<tr><th scope="row">${name}</th>${c.years.map(y => `<td>${typed(y[key], digits)}</td>`).join("")}<td>${esc(c.pages[key]) || "–"}</td></tr>`).join("")}</tbody></table>
+      <div class="foot"><span class="small sub">Share price ${c.price == null ? "–" : "$" + c.price.toFixed(2)}</span><a class="link" href="${esc(c.report)}">Annual report</a></div></div>`).join("")}</div>
+    <p class="small sub" style="margin-top:16px">Loblaw's sales and earnings leave out PC Financial, but its EPS covers the whole company because the share price does too. The three fiscal years end in different months, so "latest year" doesn't cover the same dates.</p></section>`;
+  return "Which Canadian grocer looks strongest? · Finance Dashboard";
+}
+
 /* ---------- Which screen to show ---------- */
 let screen = "", listScroll = 0;            // so going back returns to the same place in the list
 addEventListener("scroll", () => { if (screen === "home") listScroll = scrollY; }, { passive: true });
@@ -534,6 +599,7 @@ function route(moveFocus = true) {
     title = compareScreen(a, b);
   } else if (name === "ratios") { here = "ratios"; title = ratiosScreen(); }
   else if (name === "valuation") { here = "valuation"; title = valuationScreen(); }
+  else if (name === "grocers" && grocers) { here = "grocers"; title = grocersScreen(); }
   else if (name === "about") { here = "about"; title = aboutScreen(); }
   else if (find(name)) { yearIndex = 4; title = companyScreen(find(name)); here = "company"; }
   else title = home();
@@ -557,8 +623,9 @@ addEventListener("resize", () => {
   wait = setTimeout(() => { if ($("#pairs")) $("#a") && drawTrend(find($("#a").value), find($("#b").value)); if ($("[data-swarm]")) drawSwarms(); }, 120);
 });
 
-fetch("data.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(json => {
-  data = json; companies = json.companies; ratios = json.ratios;
+const get = file => fetch(file).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+Promise.all([get("data.json"), get("grocers.json").catch(() => null)]).then(([json, project]) => {
+  data = json; grocers = project; $("[data-nav=grocers]").hidden = !grocers?.done; companies = json.companies; ratios = json.ratios;
   const short = { growth: "Growth", margin: "Margin", roe: "Return", current: "Short-term", de: "Debt load" };
   ratios.forEach(r => { r.short = short[r.key] || r.name; });
   scored = ratios.filter(r => r.scored);
